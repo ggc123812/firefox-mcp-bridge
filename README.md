@@ -1,21 +1,20 @@
 # Firefox MCP Bridge — ChatGPT Web
 
-在支持 stdio MCP 的客户端与 Firefox 中的 [ChatGPT](https://chatgpt.com/) 之间传递问题和回答。适用于 Codex 桌面端和 VS Code 中的 Codex 插件等客户端。独立社区项目，未获 OpenAI 或 Mozilla 官方背书。
+**English** · [简体中文](./README.zh-CN.md) · [日本語](./README.ja.md) · [繁體中文](./README.zh-TW.md)
 
-**0.2.0 是用户参与的网页版连接工具。** MCP 请求会打开 ChatGPT 页面。你在扩展中检查问题并填入草稿，自己点击网页发送。复制想分享的回答，粘贴到扩展中并确认回传。工具不自动提取网页回答，不读取 Cookie，也不需要 API Key。
+Connect a stdio MCP client such as Codex on desktop or in VS Code to [ChatGPT in Firefox](https://chatgpt.com/). Start a conversation in one client and continue it in another using the same conversation path.
 
-## 使用前需要登录吗？
+**You control both directions.** In v0.2.0 the extension can fill in a draft. You review it, send it on the website, then paste the reply you want to share into the extension. The bridge never collects replies automatically or reads cookies.
 
-**要使用个人账号或继续历史对话，请先在加载扩展的 Firefox 中登录 [ChatGPT 网页版](https://chatgpt.com/)。** 只要网页登录仍然有效，就不用每轮重新登录。若网页提示登录或验证，请在 Firefox 中自行完成。
+## Before you start
 
-- **账号独立。** 登录 Codex 不会自动登录 Firefox 中的 ChatGPT。两端可以使用不同账号。继续已有对话时，网页端账号必须有权访问该对话。
-- **无需额外凭据。** 桥接工具本身不要求 ChatGPT Plus 或 OpenAI API Key。网页可用的模型和额度取决于网页端账号。不要把密码、验证码或 Cookie 填进 MCP 配置。
-- **在线状态与登录状态分开检查。** `firefox_status` 返回 `v3: true` 只表示本机服务近期收到了扩展的连接请求。请在网页上确认当前账号和目标对话。
-- **每轮仍需手动发送和回传。** 公开版 0.2.0 可帮你填入问题。请在网页上确认发送，再将回答粘贴到扩展面板并点击「确认回传」。
+Sign in to ChatGPT in the Firefox profile where you load the extension to use your account or continue a saved chat. Your Codex and ChatGPT accounts can differ. The Firefox account must have access to the conversation. Complete any sign-in or verification prompts in Firefox.
 
-## 安装（Ubuntu、Firefox、Python 3.11）
+The bridge requires neither ChatGPT Plus nor an OpenAI API key. Available models and usage limits depend on your web account. Keep passwords, verification codes and cookies out of your MCP configuration.
 
-解压后进入含 bridge.py 的目录。使用普通用户运行。
+## Set up on Ubuntu
+
+Install Firefox and Python 3.11. From the directory containing `bridge.py`, run these commands as a regular user.
 
 ```bash
 python3.11 -m venv .venv
@@ -23,40 +22,40 @@ python3.11 -m venv .venv
 .venv/bin/python bridge.py serve
 ```
 
-1. 在 Firefox 登录你想使用的 ChatGPT 账号。打开 `about:debugging#/runtime/this-firefox`，选择「临时载入附加组件」，载入终端显示的 `.runtime-web/extension/manifest.json`。这里包含现场生成的本机连接配置。不要直接加载 web 目录。
-2. 保持服务运行，在同一目录另开终端注册工具。以下命令只供使用 Codex 的用户执行。
+1. Keep the server running. Open `about:debugging#/runtime/this-firefox` in Firefox and choose **Load Temporary Add-on**. Select the generated `.runtime-web/extension/manifest.json` shown in the terminal. The source directory `web/` lacks the generated connection settings.
+2. For Codex, open another terminal in the same directory and register the server.
 
 ```bash
 codex mcp add firefox_web -- "$PWD/.venv/bin/python" "$PWD/firefox_mcp.py"
 ```
 
-其他 MCP 客户端可用虚拟环境 Python 的绝对路径作为命令，以 firefox_mcp.py 的绝对路径为参数。建议设置 330 秒工具超时，给手动操作留出时间。服务端任务最多等待 300 秒。
+For other stdio MCP clients, use the absolute path to the virtual environment’s Python executable as the command and the absolute path to `firefox_mcp.py` as its argument. Allow 330 seconds for tool calls. The bridge waits up to 300 seconds for you to return a reply.
 
-## 完成第一轮对话
+## Send your first question
 
-1. 新开客户端会话，要求调用 firefox_status，确认 v3 为 true、busy 为 false。v3 表示通信协议版本。
-2. 例如「用 firefox_web 的 firefox_ask 问网页版 ChatGPT，什么是惯性导航？」浏览器将打开真实网页，扩展图标显示 1。
-3. 打开扩展，点击「填入网页草稿」。核对账号、内容和附件后在网页上发送。如果网页布局变化，请从面板复制问题手动填写。
-4. 从网页复制回答，重新打开扩展，粘贴到下方文本框，点「确认回传」。保持面板打开直到看到本机回执。
-5. 客户端获得 answer、path 和 source。source 为 user-paste，表明文字由用户提供。不要把粘贴文本当作经过独立验证的网页记录。
+1. In a new client session, call `firefox_status()`. Look for `v3: true` and `busy: false`. The first value signals recent extension activity. Check your sign-in separately in Firefox.
+2. Ask your client to run `firefox_ask("What is inertial navigation?")`. Firefox opens ChatGPT and the extension badge shows **1**.
+3. The extension UI is in Simplified Chinese. Click **填入网页草稿** (fill draft). Check the account, text and attachments, then send the message on the website. If the layout changes, copy the question from the panel instead.
+4. Copy the reply, reopen the panel, paste it into the lower box and click **确认回传** (return reply). Keep the panel open until the local service confirms receipt.
+5. The client receives `answer`, `path` and `source`. A source of `user-paste` means the user supplied the text. Its contents have not been independently verified.
 
-| MCP 工具 | 用法 |
+## Continue a conversation
+
+| Tool | Action |
 |---|---|
-| firefox_status() | 查询连接和任务状态 |
-| firefox_ask(question) | 打开新对话，等待用户交回答案 |
-| firefox_ask(question, conversation_path) | 在指定对话追问，例如路径 /c/实际编号 |
-| firefox_read(question, conversation_path) | 请用户提供已有回答，不发新消息 |
+| `firefox_status()` | Check the connection and pending task. |
+| `firefox_ask(question)` | Start a new conversation. |
+| `firefox_ask(question, conversation_path)` | Follow up in the specified conversation. |
+| `firefox_read(question, conversation_path)` | Ask the user to paste an existing reply without sending another message. |
 
-跨客户端接续时传递同一个 path。若 path 为空，在地址栏确认会话路径。一次只处理一条任务，每条问题限单行 5000 字符。超时后先核对网页，避免重复发送。取消回传不会撤回已发消息。
+Pass the same `path` to the second client. If it is empty, copy the `/c/…` portion of the URL from Firefox. The bridge handles one task at a time. Each question must fit on one line and contain at most 5,000 characters. Check the page before retrying a timeout. Cancelling the return step cannot undo a sent message.
 
-## 隐私与维护
+## Privacy and maintenance
 
-- web/background.js 仅请求 chatgpt.com 和 IPv4 本机回环地址的主机权限。回传内容包括确认的文本和会话路径。仅使用可信的 MCP 客户端，不发送未获授权的私有数据。
-- bridge.py 使用动态端口和本地密钥。问题和回答可能短暂写入 .runtime-web，异常退出后可能残留。切勿发布此目录或打包运行中的扩展。服务每次重启后需重新载入扩展，Firefox 退出后临时扩展会移除。
-- 使用前查阅适用的[服务条款](https://openai.com/policies/terms-of-use/)。本项目不提供自动抓取回答、绕过验证或代替用户登录的功能。
-- 安装匹配的 geckodriver 并加入 PATH 后运行 `.venv/bin/python test_firefox.py`。测试专用副本会把站点替换成本机 demo.html，在临时 Firefox 中模拟用户操作。正式扩展不含测试脚本。
-- 卸载时按 Ctrl+C 停止服务，在 Firefox 调试页移除临时扩展，若已注册则执行 `codex mcp remove firefox_web`。
+- The [extension manifest](./web/manifest.json) requests host access to `chatgpt.com` and `127.0.0.1`. Only use trusted clients. The text you confirm and the conversation path go back to the client.
+- The bridge uses a dynamic port and local key. Questions and replies may remain in `.runtime-web/` after an interruption. Never publish this directory or a running copy of the extension.
+- Reload the extension after restarting the bridge. Load it again after quitting Firefox. Review the applicable [Terms of Use](https://openai.com/policies/terms-of-use/). The bridge does not sign in for you or bypass verification.
+- **Test** with a compatible `geckodriver` on your `PATH` by running `.venv/bin/python test_firefox.py`. The test uses a temporary Firefox profile and a local `demo.html` fixture. The production extension connects to ChatGPT.
+- **Uninstall** by stopping the bridge with Ctrl+C, removing the temporary add-on in Firefox and running `codex mcp remove firefox_web` if registered.
 
-## License
-
-MIT，详见 LICENSE。
+This independent community project is unaffiliated with OpenAI and Mozilla. [MIT License](./LICENSE).
