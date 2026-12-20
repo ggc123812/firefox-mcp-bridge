@@ -12,7 +12,7 @@ import sys, shutil, tempfile
 
 tmp = tempfile.TemporaryDirectory()
 root = pathlib.Path(tmp.name)
-for name in ["bridge.py", "demo.html", "firefox_mcp.py"]:
+for name in ["bridge.py", "demo.html", "firefox_mcp.py", "projects.py"]:
     shutil.copy(name, root)
 shutil.copytree("web", root / "web")
 
@@ -124,7 +124,9 @@ setInterval(async()=>{
                 ("firefox_read", "Two"),
             ]:
                 result = await asyncio.wait_for(
-                    client.call_tool(tool, {"question": q, "conversation_path": path}),
+                    client.call_tool(
+                        tool, {"question": q, "project": "example", "topic": "IMU"}
+                    ),
                     40,
                 )
                 data = json.loads(result.content[0].text)

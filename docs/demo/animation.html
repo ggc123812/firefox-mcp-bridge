@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Firefox MCP Bridge · Illustrated workflow</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0D1117;--bg-elevated:#161B22;--text:#C9D1D9;--text-muted:#8B949E;--accent:#00FF41;--accent-light:#1A2332;--divider:#21262D;--font-body:'JetBrains Mono',monospace}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body,.canvas{width:800px;height:800px;overflow:hidden;position:relative;background:var(--bg);font:22px/1.5 var(--font-body);color:var(--text)}
+.canvas{padding:46px}
+.canvas:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,var(--text) 2px 3px);opacity:.03}
+header,footer,.line{display:flex;justify-content:space-between;align-items:center}
+header,footer,aside{font-size:18px;color:var(--text-muted)}
+h1{font-size:46px;letter-spacing:-2px;margin:9px 0 27px}
+b,.cursor{color:var(--accent)}.cursor{animation:blink 1s step-end infinite both}
+article{padding:19px 23px;border:2px solid var(--divider);border-radius:15px;background:var(--bg-elevated);margin-bottom:17px;height:148px}
+article p{font-size:23px;margin:9px 0 5px}
+aside{border-top:1px solid var(--divider);padding-top:5px}
+footer{margin-top:24px}
+progress{appearance:none;width:245px;height:5px}
+progress::-webkit-progress-bar{background:var(--accent-light)}
+progress::-webkit-progress-value{background:var(--accent)}
+.bar{width:245px;height:5px;background:var(--accent-light)}
+.bar div{background:var(--accent);height:100%;animation:track 8s linear both;transform-origin:left}
+@keyframes track{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes blink{50%{opacity:0}}
+section{animation:one 8s cubic-bezier(.22,1,.36,1) both}
+article:nth-of-type(2) section{animation-name:two}
+article:nth-of-type(3) section{animation-name:three}
+@keyframes one{0%,100%{opacity:0;transform:translateY(10px)}10%,94%{opacity:1;transform:none}}
+@keyframes two{0%,29%,100%{opacity:0;transform:translateY(10px)}39%,94%{opacity:1;transform:none}}
+@keyframes three{0%,60%,100%{opacity:0;transform:translateY(10px)}70%,94%{opacity:1;transform:none}}
+</style>
+<div class="canvas">
+<header><b>FIREFOX MCP BRIDGE</b><span>PROJECT / ROVER</span></header>
+<h1>One topic. Two clients.<span class="cursor">▍</span></h1>
+<article><div class="line"><b>01 / CODEX</b><span>topic: imu</span></div><section><p>How many cycles in 0.2 s at 200 Hz?</p><aside>Prepare a question in Firefox</aside></section></article>
+<article><div class="line"><b>02 / FIREFOX</b><span>ChatGPT Web</span></div><section><p>200 × 0.2 = 40 cycles</p><aside>Review &amp; send → Paste &amp; confirm reply</aside></section></article>
+<article><div class="line"><b>03 / VS CODE</b><span>topic: imu</span></div><section><p>What if we triple the duration?</p><aside>Reuse the saved conversation</aside></section></article>
+<footer><span>Illustrated workflow · v0.3.0</span><div class="bar"><div></div></div></footer>
+</div></html>

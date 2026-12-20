@@ -4,7 +4,9 @@
 
 透過 Firefox，讓支援 stdio MCP 的用戶端（例如 Codex 桌面版和 VS Code 的 Codex 擴充功能）與 [ChatGPT 網頁版](https://chatgpt.com/) 交換問題和回答。只要沿用相同的對話路徑，就能在另一個用戶端接續討論。
 
-**每一輪都由你決定傳送和分享的內容。** v0.2.0 可將問題填入網頁草稿。請核對後親自送出，再把想分享的回答貼回擴充功能並確認回傳。工具不會自動擷取回答或讀取 Cookie。
+**每一輪都由你決定傳送和分享的內容。** v0.3.0 可將問題填入網頁草稿。請核對後親自送出，再把想分享的回答貼回擴充功能並確認回傳。工具不會自動擷取回答或讀取 Cookie。
+
+<p align="center"><img src="./docs/demo/animation.gif" width="460" alt="流程示意：兩個用戶端共用主題，使用者確認傳送並貼回回答"></p>
 
 ## 使用前需要登入嗎？
 
@@ -14,7 +16,18 @@
 
 ## 在 Ubuntu 上安裝
 
-準備好 Firefox 和 Python 3.11，進入包含 `bridge.py` 的目錄，以一般使用者身分執行下列指令。
+**快速安裝** · 在專案根目錄以一般使用者身分執行。需要 Firefox、Python 3.11 以上版本（含 venv）與 systemd 使用者服務。指令碼會將相依套件安裝至 `.runtime-web/venv`，在 Codex 註冊 `firefox_web`，並啟動服務及設定登入時自動啟動。若已有其他同名設定則會停止。
+
+```bash
+./install.sh
+```
+
+在 Firefox 開啟 `about:debugging#/runtime/this-firefox`，選擇「載入暫用附加元件」，指定 `.runtime-web/extension/manifest.json`。執行 `./doctor.sh` 檢查連線。重啟 Firefox 後請再次載入擴充功能。其他用戶端可加上 `--no-codex`；無 systemd 時加上 `--no-service`，自行執行 `.runtime-web/venv/bin/python bridge.py serve`。診斷與移除請沿用相同選項。快速安裝與下方手動安裝擇一即可。
+
+**使用指令碼移除** · 執行 `./uninstall.sh` 並移除暫用擴充功能。本機執行資料與專案綁定會保留。快速安裝後請以 `.runtime-web/venv/bin/python test_firefox.py` 執行測試。
+
+<details>
+<summary>Manual setup · 手动安装 · 手動セットアップ · 手動安裝</summary>
 
 ```bash
 python3.11 -m venv .venv
@@ -30,6 +43,35 @@ codex mcp add firefox_web -- "$PWD/.venv/bin/python" "$PWD/firefox_mcp.py"
 ```
 
 其他支援 stdio 的 MCP 用戶端可將虛擬環境中 Python 執行檔的絕對路徑設為指令，並將 `firefox_mcp.py` 的絕對路徑設為引數。服務最多等待 300 秒，建議將工具逾時設為 330 秒，預留手動操作時間。
+
+</details>
+
+## 跨用戶端沿用專案對話
+
+在兩個用戶端指定相同的專案名稱或絕對目錄。Git 子目錄會對應到最近的儲存庫根目錄。首次確認回傳且取得穩定路徑後，同專案同主題的提問會沿用原對話。以下為 MCP 呼叫範例，無法作為獨立 Python 程式執行。
+
+```python
+firefox_ask("How many cycles in 0.2 s at 200 Hz?", project="rover", topic="imu")
+firefox_ask("What if we triple the duration?", project="rover", topic="imu")
+firefox_project(project="rover")
+```
+
+預設主題為 `default`。使用 `temporary=True` 可另開對話且不儲存本機綁定，不影響網頁歷史設定。指定路徑只會在當次取代既有綁定。使用 `firefox_project(project="rover", topic="imu", action="bind", conversation_path="/c/ID")` 重新綁定，或用 `action="forget"` 解除本機綁定。專案識別碼、主題與對話路徑保存在 `.runtime-web/projects.sqlite3`。切換帳號後請確認綁定。
+
+## 系統架構
+
+```mermaid
+flowchart TD
+    A["MCP client A"] -->|stdio| M["firefox_web"]
+    B["MCP client B"] -->|stdio| M
+    M <-->|project + topic| D[("Local SQLite")]
+    M <-->|single task| P["Python bridge"]
+    P <-->|localhost| F["Firefox extension"]
+    F -->|draft| U["User review"]
+    U -->|send| W["ChatGPT Web"]
+    W -->|user copies reply| U
+    U -->|paste and confirm| F
+```
 
 ## 送出第一個問題
 
@@ -48,7 +90,7 @@ codex mcp add firefox_web -- "$PWD/.venv/bin/python" "$PWD/firefox_mcp.py"
 | `firefox_ask(question, conversation_path)` | 在指定的對話中追問 |
 | `firefox_read(question, conversation_path)` | 請使用者貼回已有的回答，不傳送新訊息 |
 
-切換用戶端時沿用同一個 `path`。若欄位為空，請複製網址列中以 `/c/…` 開頭的路徑。一次只能處理一項任務，問題限單行、最多 5,000 個字元。若操作逾時，請先檢查網頁，避免重複傳送。取消回傳無法撤回已送出的訊息。
+未指定專案時，切換用戶端請沿用同一個 `path`。若欄位為空，請複製網址列中以 `/c/…` 開頭的路徑。一次只能處理一項任務，問題限單行、最多 5,000 個字元。若操作逾時，請先檢查網頁，避免重複傳送。取消回傳無法撤回已送出的訊息。
 
 ## 隱私與維護
 
@@ -56,6 +98,6 @@ codex mcp add firefox_web -- "$PWD/.venv/bin/python" "$PWD/firefox_mcp.py"
 - 服務使用動態連接埠與本機金鑰。異常結束時，問題和回答可能留在 `.runtime-web/`。請勿公開這個目錄或散布執行中的擴充功能副本。
 - 重新啟動服務後，請重新載入擴充功能。關閉 Firefox 後，需再次載入暫用附加元件。使用前請查閱適用的[服務條款](https://openai.com/policies/terms-of-use/)。工具不會代為登入或略過驗證。
 - **測試**時將相容的 `geckodriver` 加入 `PATH`，再執行 `.venv/bin/python test_firefox.py`。測試使用暫時的 Firefox 設定檔及本機 `demo.html`，正式擴充功能則連線至 ChatGPT。
-- **移除**時以 Ctrl+C 停止服務，在 Firefox 移除暫用附加元件。若已在 Codex 註冊，請執行 `codex mcp remove firefox_web`。
+- 僅限手動安裝，移除時以 Ctrl+C 停止服務，在 Firefox 移除暫用附加元件。若已在 Codex 註冊，請執行 `codex mcp remove firefox_web`。
 
 本專案由社群獨立開發，與 OpenAI 或 Mozilla 無隸屬關係。[MIT 授權條款](./LICENSE)
