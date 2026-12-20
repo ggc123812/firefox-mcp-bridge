@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Firefox MCP Bridge · Local echo</title>
+<style>body{max-width:42rem;margin:8vh auto;padding:1rem;font:18px/1.6 system-ui;color:#193742}textarea{width:100%;font:inherit}button{background:#105e57;color:white;padding:.6em 2em;border:0;border-radius:5px}article{padding:1rem;background:#edf6f2;margin:1rem 0;white-space:pre-wrap}article[data-message-author-role=user]{background:#eef2fc}</style>
+<main><h1>Local echo</h1><p>This demo repeats your text locally. No AI service is connected.</p>
+<section id="messages"></section><form><textarea id="prompt-textarea" aria-label="Message"></textarea><button data-testid="send-button">Send</button></form></main>
+<script>
+const box=document.querySelector("textarea");
+document.querySelector("form").onsubmit=e=>{
+ e.preventDefault();
+ const q=box.value.trim();
+ if(!q)return;
+ if(location.pathname==="/")history.replaceState({}, "", "/c/"+crypto.randomUUID());
+ box.value="";
+ for(const [role,text] of [["user",q],["assistant","Echo: "+q]]){
+  const item=document.createElement("article");
+  item.dataset.messageAuthorRole=role;
+  item.textContent=text;
+  document.querySelector("#messages").append(item);
+ }
+};
+</script></html>

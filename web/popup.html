@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8">
+<style>body{width:345px;font:15px/1.55 system-ui;padding:12px;color:#183541;background:#fff}textarea{width:100%;box-sizing:border-box;padding:8px}button{border:0;padding:9px;color:white;background:#07665c;cursor:pointer;border-radius:6px;margin:5px 0}#cancel{background:#585967}p{overflow-wrap:anywhere}</style>
+<strong>Firefox MCP Bridge</strong>
+<p id="note">正在检查任务…</p>
+<section hidden>
+<label>来自 MCP 的问题<textarea id="q" readonly rows="4"></textarea></label>
+<button id="draft">填入网页草稿</button>
+<p>在网页上核对并发送。复制回答后重新打开这里，粘贴并确认回传。</p>
+<label>仅回传下方文字和对话路径<textarea id="answer" rows="6"></textarea></label>
+<button id="return">确认回传</button> <button id="cancel">取消任务</button>
+</section><script src="popup.js"></script>

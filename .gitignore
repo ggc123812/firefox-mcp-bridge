@@ -1,0 +1,12 @@
+.venv/
+.runtime/
+__pycache__/
+*.pyc
+connection.js
+local.js
+.env*
+*.log
+*.xpi
+.runtime-web/
+.legacy/
+firefox-mcp-bridge-*.zip
