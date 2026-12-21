@@ -4,7 +4,7 @@
 
 Connect a stdio MCP client such as Codex on desktop or in VS Code to [ChatGPT in Firefox](https://chatgpt.com/). Start a conversation in one client and continue it in another using the same conversation path.
 
-**You control both directions.** In v0.3.0 the extension can fill in a draft. You review it, send it on the website, then paste the reply you want to share into the extension. The bridge never collects replies automatically or reads cookies.
+**Select the answer and press F8** to return the selection and conversation path. Firefox fills the draft. Automatic sending is optional. The bridge does not collect replies automatically.
 
 <p align="center"><img src="./docs/demo/animation.gif" width="460" alt="Illustration of two clients sharing a topic with manual sending and reply confirmation"></p>
 
@@ -19,12 +19,23 @@ The bridge requires neither ChatGPT Plus nor an OpenAI API key. Available models
 **Quick install** · Run as a regular user from this directory with Python 3.11+ (including venv), Firefox and systemd user services. The script installs dependencies in `.runtime-web/venv`, registers `firefox_web` in your Codex configuration and starts a user service at login. It refuses to overwrite an existing unmanaged entry.
 
 ```bash
+git clone https://github.com/ggc123812/firefox-mcp-bridge.git
+cd firefox-mcp-bridge
 ./install.sh
 ```
 
 In Firefox open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** and select `.runtime-web/extension/manifest.json`. Run `./doctor.sh` to check the connection. After restarting Firefox load the extension again. Use `--no-codex` for another client or `--no-service` to start the bridge manually with `.runtime-web/venv/bin/python bridge.py serve`. Use the same flags for diagnostics and uninstall. Choose either the script or the manual method below.
 
 **Script uninstall** · Run `./uninstall.sh` and remove the temporary add-on. Local runtime data and bindings are retained. For the quick install, run tests with `.runtime-web/venv/bin/python test_firefox.py`.
+
+### Upgrade an existing quick install
+
+From a clean checkout on main, run the commands below. Keep the original installer flags. Reload Firefox MCP Bridge · Web in `about:debugging#/runtime/this-firefox` and start a new MCP client session.
+
+```bash
+git pull --ff-only
+./install.sh
+```
 
 <details>
 <summary>Manual setup · 手动安装 · 手動セットアップ · 手動安裝</summary>
@@ -70,16 +81,16 @@ flowchart TD
     F -->|draft| U["User review"]
     U -->|send| W["ChatGPT Web"]
     W -->|user copies reply| U
-    U -->|paste and confirm| F
+    U -->|select + F8| F
 ```
 
 ## Send your first question
 
 1. In a new client session, call `firefox_status()`. Look for `v3: true` and `busy: false`. The first value signals recent extension activity. Check your sign-in separately in Firefox.
-2. Ask your client to run `firefox_ask("What is inertial navigation?")`. Firefox opens ChatGPT and the extension badge shows **1**.
-3. The extension UI is in Simplified Chinese. Click **填入网页草稿** (fill draft). Check the account, text and attachments, then send the message on the website. If the layout changes, copy the question from the panel instead.
-4. Copy the reply, reopen the panel, paste it into the lower box and click **确认回传** (return reply). Keep the panel open until the local service confirms receipt.
-5. The client receives `answer`, `path` and `source`. A source of `user-paste` means the user supplied the text. Its contents have not been independently verified.
+2. Before asking, optionally check **自动发送后续问题** in the extension. This permits all connected MCP clients to send subsequent questions through your signed-in account until you uncheck it or reload the extension. Enable only for trusted clients. By default, review the filled draft and send it yourself.
+3. Ask your client to run `firefox_ask("What is inertial navigation?")`. Firefox opens ChatGPT and the extension badge shows **1**.
+4. Select the answer in the task tab and press **F8** once. This immediately shares the selected text and conversation path. If the shortcut fails, use the selection context menu or open the extension and click **确认回传**. You can also paste text.
+5. Check `answer`, `path` and `source` in the client. Selection returns `user-selection`. Pasted text normally returns `user-paste`. If a draft blocks navigation, save it and any attachments before clearing it. Check the page before retrying.
 
 ## Continue a conversation
 
@@ -88,7 +99,7 @@ flowchart TD
 | `firefox_status()` | Check the connection and pending task. |
 | `firefox_ask(question)` | Start a new conversation. |
 | `firefox_ask(question, conversation_path)` | Follow up in the specified conversation. |
-| `firefox_read(question, conversation_path)` | Ask the user to paste an existing reply without sending another message. |
+| `firefox_read(question, conversation_path)` | Ask the user to share an existing reply without sending another message. |
 
 Without a project, pass the same `path` to the second client. If it is empty, copy the `/c/…` portion of the URL from Firefox. The bridge handles one task at a time. Each question must fit on one line and contain at most 5,000 characters. Check the page before retrying a timeout. Cancelling the return step cannot undo a sent message.
 

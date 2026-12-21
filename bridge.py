@@ -108,6 +108,10 @@ def main():
                     write(queue, j)
                     data = j
             elif self.command == "GET" and self.path == "/alive":
+                if j.get("v3only") and j.get("claimed"):
+                    marker = base / "v3"
+                    if not marker.exists() or now - marker.stat().st_mtime >= 3:
+                        marker.touch()
                 data = {"id": j.get("id")}
             elif self.command == "POST" and self.path == "/result":
                 n = int(self.headers.get("Content-Length", "0"))

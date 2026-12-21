@@ -1,8 +1,14 @@
 {
   "manifest_version": 2,
   "name": "Firefox MCP Bridge · Web",
-  "version": "0.3.0",
-  "permissions": ["http://127.0.0.1/*", "https://chatgpt.com/*"],
+  "version": "0.3.5",
+  "commands": {
+    "return-selection": {
+      "suggested_key": {"default": "F8"},
+      "description": "将选中文字和对话路径直接回传给当前 MCP 任务"
+    }
+  },
+  "permissions": ["menus", "http://127.0.0.1/*", "https://chatgpt.com/*"],
   "browser_action": {"default_title":"Firefox MCP Bridge","default_popup":"popup.html"},
   "background": {"scripts":["connection.js","background.js"]}
 }

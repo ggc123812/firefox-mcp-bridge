@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.5
+
+- Fill empty drafts and optionally send subsequent questions from trusted MCP clients until the extension reloads.
+- Return selected text with F8, the context menu or a popup preview. Keep manual paste available.
+- Remember conversation paths from selected replies and keep the extension heartbeat active during pending tasks.
+
 ## 0.3.0
 
 - Install, diagnose and uninstall the bridge with user-level scripts on Ubuntu. Registration and systemd startup are optional.

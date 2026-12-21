@@ -72,7 +72,7 @@ def firefox_ask(
     topic: str = "default",
     temporary: bool = False,
 ) -> dict:
-    """Prepare a draft for manual sending and pasted reply. Set project to a stable label or project directory to remember chats by topic. Reuse existing topics. An explicit path overrides the saved destination for one call. Temporary skips binding. Never resend on timeout."""
+    """Prepare a question and wait for a user-selected or pasted reply. Firefox may send the question immediately if the user enabled automatic sending. Set project to a stable label or project directory to remember chats by topic. Reuse existing topics. An explicit path overrides the saved destination for one call. Temporary skips binding. Never resend on timeout."""
     return checked(
         projects.route, execute, question, conversation_path, project, topic, temporary
     )
@@ -85,7 +85,7 @@ def firefox_read(
     project: str = "",
     topic: str = "default",
 ) -> dict:
-    """Request an existing answer by manual paste using an explicit path or stored project and topic. Never sends a new question."""
+    """Request an existing answer by explicit selection or paste using an explicit path or stored project and topic. Never sends a new question."""
     return checked(
         projects.route,
         execute,

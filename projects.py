@@ -95,7 +95,7 @@ def route(send, question, path, project, topic, temporary=False, read_only=False
         if target and result.get("path") != target:
             return {"error": "Conversation changed. Verify the tab before retrying."}
         if project and not (temporary or read_only or saved):
-            if valid(result.get("path")) and result.get("source") == "user-paste":
+            if valid(result.get("path")) and result.get("source") in ("user-paste", "user-selection"):
                 save(db, project, topic, result["path"])
             else:
                 result[

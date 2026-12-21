@@ -4,7 +4,7 @@
 
 透過 Firefox，讓支援 stdio MCP 的用戶端（例如 Codex 桌面版和 VS Code 的 Codex 擴充功能）與 [ChatGPT 網頁版](https://chatgpt.com/) 交換問題和回答。只要沿用相同的對話路徑，就能在另一個用戶端接續討論。
 
-**每一輪都由你決定傳送和分享的內容。** v0.3.0 可將問題填入網頁草稿。請核對後親自送出，再把想分享的回答貼回擴充功能並確認回傳。工具不會自動擷取回答或讀取 Cookie。
+**選取回答後按 F8** 即可回傳選取的文字和對話路徑。擴充功能會填入草稿，可選擇自動傳送。工具不會自動擷取回答。
 
 <p align="center"><img src="./docs/demo/animation.gif" width="460" alt="流程示意：兩個用戶端共用主題，使用者確認傳送並貼回回答"></p>
 
@@ -19,12 +19,23 @@
 **快速安裝** · 在專案根目錄以一般使用者身分執行。需要 Firefox、Python 3.11 以上版本（含 venv）與 systemd 使用者服務。指令碼會將相依套件安裝至 `.runtime-web/venv`，在 Codex 註冊 `firefox_web`，並啟動服務及設定登入時自動啟動。若已有其他同名設定則會停止。
 
 ```bash
+git clone https://github.com/ggc123812/firefox-mcp-bridge.git
+cd firefox-mcp-bridge
 ./install.sh
 ```
 
 在 Firefox 開啟 `about:debugging#/runtime/this-firefox`，選擇「載入暫用附加元件」，指定 `.runtime-web/extension/manifest.json`。執行 `./doctor.sh` 檢查連線。重啟 Firefox 後請再次載入擴充功能。其他用戶端可加上 `--no-codex`；無 systemd 時加上 `--no-service`，自行執行 `.runtime-web/venv/bin/python bridge.py serve`。診斷與移除請沿用相同選項。快速安裝與下方手動安裝擇一即可。
 
 **使用指令碼移除** · 執行 `./uninstall.sh` 並移除暫用擴充功能。本機執行資料與專案綁定會保留。快速安裝後請以 `.runtime-web/venv/bin/python test_firefox.py` 執行測試。
+
+### 升級以指令碼安裝的版本
+
+在沒有本機變更的 main 分支執行下列指令，沿用原安裝參數。到 `about:debugging#/runtime/this-firefox` 重新載入 Firefox MCP Bridge · Web，再開啟新的用戶端工作階段。
+
+```bash
+git pull --ff-only
+./install.sh
+```
 
 <details>
 <summary>Manual setup · 手动安装 · 手動セットアップ · 手動安裝</summary>
@@ -70,16 +81,16 @@ flowchart TD
     F -->|draft| U["User review"]
     U -->|send| W["ChatGPT Web"]
     W -->|user copies reply| U
-    U -->|paste and confirm| F
+    U -->|select + F8| F
 ```
 
 ## 送出第一個問題
 
 1. 在新的用戶端工作階段呼叫 `firefox_status()`，確認 `v3: true` 且 `busy: false`。`v3` 只表示服務最近收到擴充功能的連線請求，登入狀態請在 Firefox 中確認。
-2. 請用戶端執行 `firefox_ask("什麼是慣性導航？")`。Firefox 會開啟 ChatGPT，擴充功能圖示會顯示 **1**。
-3. 擴充功能目前使用簡體中文。點選「填入网页草稿」，核對帳號、文字和附件，再於網頁送出。若網頁版面變動，可從面板複製問題並自行貼上。
-4. 複製回答，重新開啟面板，貼入下方文字方塊，點選「确认回传」。保持面板開啟，直到本機服務確認收到。
-5. 用戶端會收到 `answer`、`path` 和 `source`。`source` 為 `user-paste` 代表文字由使用者貼上，尚未獨立核對是否與網頁原文一致。
+2. 預設由你核對草稿並送出。如需自動傳送，提問前在擴充功能勾選「自动发送后续问题」。所有已連線的 MCP 用戶端都能透過目前帳號傳送後續問題，請只在信任這些用戶端時啟用。取消勾選或重新載入即可關閉。
+3. 請用戶端執行 `firefox_ask("什麼是慣性導航？")`。Firefox 會開啟 ChatGPT，擴充功能圖示會顯示 **1**。
+4. 在任務分頁選取回答，按一次 **F8**，立即回傳文字和對話路徑。若快捷鍵無效，可使用右鍵選單，或在面板確認預覽後點「确认回传」，也可手動貼上。
+5. 檢查 `answer`、`path` 和 `source`。選取回傳為 `user-selection`，貼上通常為 `user-paste`。若草稿阻擋頁面載入，請先儲存文字及附件，再清空草稿。重試前先確認網頁。
 
 ## 接續對話
 

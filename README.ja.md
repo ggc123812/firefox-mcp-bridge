@@ -4,7 +4,7 @@
 
 デスクトップ版 Codex や VS Code の Codex 拡張機能など、stdio に対応する MCP クライアントから [Firefox 上の ChatGPT](https://chatgpt.com/) に質問を渡せます。会話のパスを共有すると、別のクライアントから同じ会話を続けられます。
 
-**質問の送信も回答の共有も、ユーザーが確認して行います。** v0.3.0 では拡張機能が質問の下書きを入力します。内容を確認して Web 上で送信し、共有したい回答を拡張機能に貼り付けてください。回答の自動取得や Cookie の読み取りは行いません。
+**回答を選択して F8 を押す**と、選択範囲と会話パスがクライアントに戻ります。下書きは自動入力され、自動送信も選べます。回答の自動収集は行いません。
 
 <p align="center"><img src="./docs/demo/animation.gif" width="460" alt="2 つのクライアントでトピックを共有し、ユーザーが送信と返送を確認する流れ"></p>
 
@@ -19,12 +19,23 @@
 **クイックインストール** · Firefox、Python 3.11 以上（venv を含む）、systemd のユーザーサービスが必要です。リポジトリのルートで一般ユーザーとして実行してください。スクリプトは依存パッケージを `.runtime-web/venv` にインストールし、Codex に `firefox_web` を登録してサービスを起動します。次回のログイン時にも自動起動します。既存の同名設定が管理対象外の場合は停止します。
 
 ```bash
+git clone https://github.com/ggc123812/firefox-mcp-bridge.git
+cd firefox-mcp-bridge
 ./install.sh
 ```
 
 Firefox の `about:debugging#/runtime/this-firefox` で「一時的なアドオンを読み込む」を選び、`.runtime-web/extension/manifest.json` を指定します。`./doctor.sh` で接続を確認します。Firefox の再起動後は再度読み込んでください。他のクライアントには `--no-codex` を使います。systemd がない場合は `--no-service` を指定し、`.runtime-web/venv/bin/python bridge.py serve` を実行します。診断と削除にも同じオプションを使います。下記の手動インストールとの併用は不要です。
 
 **スクリプトで削除する場合** · `./uninstall.sh` を実行し、一時的なアドオンを削除します。実行データと関連付けは残ります。クイックインストール後のテストには `.runtime-web/venv/bin/python test_firefox.py` を使います。
+
+### スクリプトで導入した環境を更新する
+
+ローカル変更のない main ブランチで次のコマンドを実行し、初回と同じオプションを指定します。`about:debugging#/runtime/this-firefox` で Firefox MCP Bridge · Web を再読み込みし、クライアントの新しいセッションを開始します。
+
+```bash
+git pull --ff-only
+./install.sh
+```
 
 <details>
 <summary>Manual setup · 手动安装 · 手動セットアップ · 手動安裝</summary>
@@ -70,16 +81,16 @@ flowchart TD
     F -->|draft| U["User review"]
     U -->|send| W["ChatGPT Web"]
     W -->|user copies reply| U
-    U -->|paste and confirm| F
+    U -->|select + F8| F
 ```
 
 ## 最初の質問を送る
 
 1. クライアントの新しいセッションで `firefox_status()` を呼び出し、`v3: true` と `busy: false` を確認します。`v3` は拡張機能との最近の通信を示します。ログイン状態は Firefox で確認してください。
-2. クライアントに `firefox_ask("慣性航法とは何ですか？")` の実行を依頼します。Firefox に ChatGPT が開き、拡張機能のアイコンに **1** が表示されます。
-3. 拡張機能の画面は簡体字中国語です。「填入网页草稿」（下書きを入力）をクリックします。アカウント、本文、添付ファイルを確認し、Web 上で送信します。入力できない場合はパネルから質問をコピーしてください。
-4. 回答をコピーし、パネルを再度開いて下の欄に貼り付けます。「确认回传」（回答を返す）をクリックし、受信確認が表示されるまでパネルを開いたままにします。
-5. クライアントには `answer`、`path`、`source` が返ります。`source` が `user-paste` の場合、本文はユーザーが貼り付けたもので、原文との一致は検証されていません。
+2. 通常は下書きを確認して手動で送信します。自動送信するには質問前に「自动发送后续问题」をオンにします。接続中のすべての MCP クライアントが現在のアカウントで以降の質問を送信できるため、信頼できる場合のみ有効にしてください。チェックを外すか拡張機能を再読み込みすると解除されます。
+3. クライアントに `firefox_ask("慣性航法とは何ですか？")` の実行を依頼します。Firefox に ChatGPT が開き、拡張機能のアイコンに **1** が表示されます。
+4. 対象のタブで回答を選択し **F8** を押すと、選択した文字列と会話パスが直ちに返ります。反応しない場合は右クリックメニューを使うか、パネルで内容を確認して「确认回传」を押します。貼り付けも可能です。
+5. `answer`、`path`、`source` を確認します。選択時は `user-selection`、貼り付け時は通常 `user-paste` です。下書きが原因で読み込めない場合は、必要な文章と添付ファイルを保存してから下書きを消し、再試行の前に送信状況を確認してください。
 
 ## 会話を続ける
 
@@ -88,7 +99,7 @@ flowchart TD
 | `firefox_status()` | 接続と処理状況を確認します。 |
 | `firefox_ask(question)` | 新しい会話を開きます。 |
 | `firefox_ask(question, conversation_path)` | 指定した会話で追加の質問をします。 |
-| `firefox_read(question, conversation_path)` | 新しいメッセージを送らず、既存の回答の貼り付けを依頼します。 |
+| `firefox_read(question, conversation_path)` | 新しいメッセージを送らず、既存の回答の共有を依頼します。 |
 
 プロジェクトを指定しない場合は、別のクライアントでも同じ `path` を指定してください。空の場合はアドレスバーの `/c/…` 部分を使います。同時に処理できるのは 1 件です。質問は 1 行、5,000 文字以内に収めてください。タイムアウト時は再送前に画面を確認してください。返送をキャンセルしても送信済みの質問は取り消せません。
 

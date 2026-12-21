@@ -4,7 +4,7 @@
 
 在支持 stdio MCP 的客户端与 Firefox 中的 [ChatGPT](https://chatgpt.com/) 之间传递问题和回答。适用于 Codex 桌面端和 VS Code 中的 Codex 插件等客户端。独立社区项目，未获 OpenAI 或 Mozilla 官方背书。
 
-**0.3.0 是用户参与的网页版连接工具。** MCP 请求会打开 ChatGPT 页面。你在扩展中检查问题并填入草稿，自己点击网页发送。复制想分享的回答，粘贴到扩展中并确认回传。工具不自动提取网页回答，不读取 Cookie，也不需要 API Key。
+**选中回答，按 F8 即可回传选中文字和对话路径。** 扩展自动填入问题，可选择开启自动发送。工具不会自动抓取回答。
 
 <p align="center"><img src="./docs/demo/animation.gif" width="460" alt="示意动画：两个客户端共享专题，用户审核发送并粘贴回传"></p>
 
@@ -15,19 +15,29 @@
 - **账号独立。** 登录 Codex 不会自动登录 Firefox 中的 ChatGPT。两端可以使用不同账号。继续已有对话时，网页端账号必须有权访问该对话。
 - **无需额外凭据。** 桥接工具本身不要求 ChatGPT Plus 或 OpenAI API Key。网页可用的模型和额度取决于网页端账号。不要把密码、验证码或 Cookie 填进 MCP 配置。
 - **在线状态与登录状态分开检查。** `firefox_status` 返回 `v3: true` 只表示本机服务近期收到了扩展的连接请求。请在网页上确认当前账号和目标对话。
-- **每轮仍需手动发送和回传。** 公开版 0.3.0 可帮你填入问题。请在网页上确认发送，再将回答粘贴到扩展面板并点击「确认回传」。
 
 ## 安装（Ubuntu、Firefox、Python 3.11）
 
 **快速安装** · 在项目根目录以普通用户运行，需要 Firefox、Python 3.11 及以上版本（含 venv）和 systemd 用户服务。脚本将依赖装到 `.runtime-web/venv`，在 Codex 中注册 `firefox_web`，启动用户服务并设置登录自启。遇到非本脚本创建的同名配置会停止。
 
 ```bash
+git clone https://github.com/ggc123812/firefox-mcp-bridge.git
+cd firefox-mcp-bridge
 ./install.sh
 ```
 
 打开 Firefox 的 `about:debugging#/runtime/this-firefox`，点击「临时载入附加组件」，选择 `.runtime-web/extension/manifest.json`。运行 `./doctor.sh` 检查连接。Firefox 重启后需重新加载扩展。其他客户端可加 `--no-codex` 跳过注册；无 systemd 时加 `--no-service`，自行执行 `.runtime-web/venv/bin/python bridge.py serve`。诊断与卸载使用相同选项。快速安装与下方手动安装二选一。
 
 **脚本卸载** · 执行 `./uninstall.sh` 并移除临时扩展。本地运行数据和项目绑定会保留。快速安装后用 `.runtime-web/venv/bin/python test_firefox.py` 运行测试。
+
+### 升级已通过脚本安装的版本
+
+在 main 分支且没有本地修改时执行下列命令。安装参数沿用首次安装的设置。到 `about:debugging#/runtime/this-firefox` 重新加载 Firefox MCP Bridge · Web，再新开一个客户端会话。
+
+```bash
+git pull --ff-only
+./install.sh
+```
 
 <details>
 <summary>Manual setup · 手动安装 · 手動セットアップ · 手動安裝</summary>
@@ -73,16 +83,16 @@ flowchart TD
     F -->|draft| U["User review"]
     U -->|send| W["ChatGPT Web"]
     W -->|user copies reply| U
-    U -->|paste and confirm| F
+    U -->|select + F8| F
 ```
 
 ## 完成第一轮对话
 
 1. 新开客户端会话，要求调用 firefox_status，确认 v3 为 true、busy 为 false。v3 表示通信协议版本。
-2. 例如「用 firefox_web 的 firefox_ask 问网页版 ChatGPT，什么是惯性导航？」浏览器将打开真实网页，扩展图标显示 1。
-3. 打开扩展，点击「填入网页草稿」。核对账号、内容和附件后在网页上发送。如果网页布局变化，请从面板复制问题手动填写。
-4. 从网页复制回答，重新打开扩展，粘贴到下方文本框，点「确认回传」。保持面板打开直到看到本机回执。
-5. 客户端获得 answer、path 和 source。source 为 user-paste，表明文字由用户提供。不要把粘贴文本当作经过独立验证的网页记录。
+2. 默认由你核对草稿并在网页上发送。需要自动发送时，在提问前打开扩展，勾选「自动发送后续问题」。所有已连接的 MCP 客户端都能通过当前账号发送后续问题，请仅在信任这些客户端时开启。取消勾选或重新加载扩展即可关闭。
+3. 例如「用 firefox_web 的 firefox_ask 问网页版 ChatGPT，什么是惯性导航？」浏览器将打开真实网页，扩展图标显示 1。
+4. 在任务标签页选中回答，按一次 **F8**，立即回传选中文字和对话路径。快捷键无效时，可右键回传，或打开扩展检查预览后点「确认回传」。也可手动粘贴。
+5. 检查客户端收到的 `answer`、`path` 和 `source`。选区回传为 `user-selection`，手动粘贴通常为 `user-paste`。若旧草稿阻塞页面，请先保存需要的文字和附件，再清空草稿。重试前先检查网页，避免重复发送。
 
 | MCP 工具 | 用法 |
 |---|---|
